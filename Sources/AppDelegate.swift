@@ -37,9 +37,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     // MARK: stale-screenshot cleanup
 
     private func checkCleanupReminder() {
-        guard Cleanup.reminderIsDue, !Cleanup.staleFiles().isEmpty else { return }
+        guard Cleanup.remindersEnabled, Cleanup.reminderIsDue, !Cleanup.staleFiles().isEmpty else { return }
         presentCleanup(manual: false)
     }
+
+    @objc private func toggleCleanupReminder() { Cleanup.remindersEnabled.toggle() }
 
     @objc private func menuCleanup() { presentCleanup(manual: true) }
 
@@ -126,6 +128,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         menu.addItem(item("Clean Up Old Screenshots…", #selector(menuCleanup)))
         menu.addItem(.separator())
         menu.addItem(item("Key Detector…", #selector(openDetector)))
+        let remind = item("Remind Me to Clean Up Old Screenshots (every 30 days)", #selector(toggleCleanupReminder))
+        remind.state = Cleanup.remindersEnabled ? .on : .off
+        menu.addItem(remind)
         let login = item("Launch at Login", #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)

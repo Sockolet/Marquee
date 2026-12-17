@@ -7,7 +7,8 @@ Hotkey → drag a region → on mouse-up it is copied to the clipboard, saved to
 - Build + install + launch: `./install.sh`
 - App icon: `swift scripts/make-icon.swift` regenerates `Resources/AppIcon.icns`.
 - Cleanup: every 30 days (only if something is stale) a reminder offers to move screenshots older than 30 days
-  to the Trash. Also available any time from the menu: **Clean Up Old Screenshots…**
+  to the Trash. Switch the reminder off in the menu (**Remind Me to Clean Up…**); the manual
+  **Clean Up Old Screenshots…** action is always available.
 - Triggers (editable in `~/Library/Application Support/SnippingTool/config.json`):
   Cmd+Shift+S, F13 (Print Screen key), and the stock Cmd+Shift+3/4/5.
 - Unknown key? Menu bar icon → **Key Detector…**, press the key, click "Use this key".

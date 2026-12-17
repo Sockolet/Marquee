@@ -39,6 +39,14 @@ enum Cleanup {
 
     // MARK: reminder schedule
 
+    private static let enabledKey = "cleanupRemindersEnabled"
+
+    /// The automatic reminder is optional (on by default). The manual menu action always works.
+    static var remindersEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
+    }
+
     /// First ever launch: start the 30-day clock instead of nagging immediately.
     static func startScheduleIfNeeded() {
         if UserDefaults.standard.object(forKey: nextReminderKey) == nil { snooze(days: maxAgeDays) }
