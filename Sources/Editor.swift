@@ -129,6 +129,16 @@ final class CanvasView: NSView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Replace the picture with a fresh capture (drops annotations and undo history).
+    func reset(image: CGImage) {
+        state = EditorState(image: image)
+        undoStack.removeAll()
+        drawing = nil
+        cropRect = nil
+        dragStart = nil
+        needsDisplay = true
+    }
+
     var finalImage: CGImage? { Renderer.flatten(state) }
     var pixelSize: CGSize { CGSize(width: state.image.width, height: state.image.height) }
     var canUndo: Bool { !undoStack.isEmpty }
@@ -285,7 +295,7 @@ final class EditorWindow: NSWindow {
 final class EditorController: NSObject, NSWindowDelegate {
     let window: EditorWindow
     private let canvas: CanvasView
-    private let fileURL: URL?
+    private var fileURL: URL?
     private let status = NSTextField(labelWithString: "Saved & copied ✓")
     private var tools: NSSegmentedControl!
     private var syncTimer: Timer?
@@ -296,15 +306,7 @@ final class EditorController: NSObject, NSWindowDelegate {
         self.fileURL = fileURL
         self.canvas = CanvasView(image: image)
 
-        let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main!
-        let backing = screen.backingScaleFactor
-        let maxW = screen.visibleFrame.width * 0.85, maxH = screen.visibleFrame.height * 0.85 - 44
-        var w = CGFloat(image.width) / backing, h = CGFloat(image.height) / backing
-        let fit = min(1, maxW / w, maxH / h)
-        w *= fit; h *= fit
-        let contentSize = NSSize(width: max(w, 720), height: max(h, 260) + 44)
-
-        window = EditorWindow(contentRect: NSRect(origin: .zero, size: contentSize),
+        window = EditorWindow(contentRect: NSRect(origin: .zero, size: EditorController.contentSize(for: image)),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         super.init()
@@ -318,6 +320,34 @@ final class EditorController: NSObject, NSWindowDelegate {
         buildUI()
         window.center()
         canvas.onCommit = { [weak self] in self?.contentChanged() }
+    }
+
+    /// Window content size that shows the image at native size, capped to 85% of the screen.
+    private static func contentSize(for image: CGImage) -> NSSize {
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main!
+        let backing = screen.backingScaleFactor
+        let maxW = screen.visibleFrame.width * 0.85, maxH = screen.visibleFrame.height * 0.85 - 44
+        var w = CGFloat(image.width) / backing, h = CGFloat(image.height) / backing
+        let fit = min(1, maxW / w, maxH / h)
+        w *= fit; h *= fit
+        return NSSize(width: max(w, 720), height: max(h, 260) + 44)
+    }
+
+    /// Reuse this window for a newer screenshot: the previous one is already on disk, so just swap.
+    func load(image: CGImage, fileURL: URL?) {
+        sync(force: false)                       // flush any unsynced edit into the OLD file first
+        syncTimer?.invalidate()
+        self.fileURL = fileURL
+        canvas.reset(image: image)
+        dirty = false
+        status.stringValue = "Saved & copied ✓"
+        window.title = fileURL?.lastPathComponent ?? "Screenshot"
+
+        let old = window.frame
+        window.setContentSize(EditorController.contentSize(for: image))
+        window.setFrameTopLeftPoint(NSPoint(x: old.minX, y: old.maxY))   // grow/shrink from the same corner
+        if let vis = window.screen?.visibleFrame, !vis.contains(window.frame) { window.center() }
+        if window.isMiniaturized { window.deminiaturize(nil) }
     }
 
     // MARK: UI

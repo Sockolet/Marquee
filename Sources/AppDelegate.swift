@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     private var statusItem: NSStatusItem!
     private let hotkeys = HotkeyManager()
     private let overlay = SelectionCoordinator()
-    private var editors: [EditorController] = []
+    private var editor: EditorController?     // single, reused editor window
     private var detector: KeyDetectorController?
     private var capturing = false
     private var retryTimer: Timer?
@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
     /// Menu-bar-only while idle; a regular app (Dock icon + Cmd+Tab entry) while any window is open.
     private func updateActivationPolicy() {
-        let wantsRegular = !editors.isEmpty || detector != nil
+        let wantsRegular = editor != nil || detector != nil
         let policy: NSApplication.ActivationPolicy = wantsRegular ? .regular : .accessory
         if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
         if wantsRegular { NSApp.activate(ignoringOtherApps: true) }
@@ -204,19 +204,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         let url = Output.save(image)
         Notifier.post(image: image, savedTo: url)
 
-        let editor = EditorController(image: image, fileURL: url)
-        editor.onClose = { [weak self] e in
-            self?.editors.removeAll { $0 === e }
-            self?.updateActivationPolicy()
+        // One editor window, always showing the latest capture. The previous picture was already
+        // saved when it was taken (pending edits are flushed in load), so no confirmation.
+        if let editor {
+            editor.load(image: image, fileURL: url)
+            editor.show()
+        } else {
+            let e = EditorController(image: image, fileURL: url)
+            e.onClose = { [weak self] _ in
+                self?.editor = nil
+                self?.updateActivationPolicy()
+            }
+            editor = e
+            updateActivationPolicy()
+            e.show()
         }
-        // No stale screenshots: the new capture replaces any editor still open. The old image was
-        // already saved when it was taken (and pending edits are flushed on close), so no prompt.
-        // The new window is shown first so the app never drops out of the Dock/Cmd+Tab in between.
-        let stale = editors
-        editors.append(editor)
-        updateActivationPolicy()
-        editor.show()
-        stale.forEach { $0.window.close() }
     }
 
     private func alert(_ title: String, _ text: String) {
