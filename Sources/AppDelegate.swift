@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     private var detector: KeyDetectorController?
     private var capturing = false
     private var retryTimer: Timer?
+    private var showingCleanup = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
@@ -27,6 +28,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             }
         }
         if !CGPreflightScreenCaptureAccess() { _ = CGRequestScreenCaptureAccess() }
+
+        Cleanup.startScheduleIfNeeded()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.checkCleanupReminder() }
+        Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in self?.checkCleanupReminder() }
+    }
+
+    // MARK: stale-screenshot cleanup
+
+    private func checkCleanupReminder() {
+        guard Cleanup.reminderIsDue, !Cleanup.staleFiles().isEmpty else { return }
+        presentCleanup(manual: false)
+    }
+
+    @objc private func menuCleanup() { presentCleanup(manual: true) }
+
+    private func presentCleanup(manual: Bool) {
+        guard !showingCleanup, !capturing else { return }
+        let stale = Cleanup.staleFiles()
+        if stale.isEmpty {
+            if manual { alert("Nothing to clean up", "No files in ~/Pictures/Screenshots are older than \(Cleanup.maxAgeDays) days.") }
+            return
+        }
+        showingCleanup = true
+        defer { showingCleanup = false }
+
+        let n = stale.count
+        let a = NSAlert()
+        a.messageText = "Time to clean up your screenshots"
+        a.informativeText = "\(n) file\(n == 1 ? "" : "s") in ~/Pictures/Screenshots \(n == 1 ? "is" : "are") older than \(Cleanup.maxAgeDays) days (\(Cleanup.totalSize(stale))). They will be moved to the Trash, so you can still restore them."
+        a.addButton(withTitle: "Move \(n) to Trash")
+        a.addButton(withTitle: "Review in Finder")
+        a.addButton(withTitle: "Not now")
+        NSApp.activate(ignoringOtherApps: true)
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            let moved = Cleanup.trash(stale)
+            Cleanup.snooze(days: Cleanup.maxAgeDays)
+            Notifier.post(title: "Screenshots cleaned up", body: "Moved \(moved) file\(moved == 1 ? "" : "s") to the Trash.")
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.activateFileViewerSelecting(stale.map(\.url))   // selected, ready to review/delete
+            Cleanup.snooze(days: 7)
+        default:
+            Cleanup.snooze(days: 1)
+        }
     }
 
     // MARK: Dock / Cmd+Tab presence
@@ -78,6 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         menu.addItem(.separator())
         menu.addItem(item("Take Screenshot", #selector(menuCapture)))
         menu.addItem(item("Open Screenshots Folder", #selector(openFolder)))
+        menu.addItem(item("Clean Up Old Screenshots…", #selector(menuCleanup)))
         menu.addItem(.separator())
         menu.addItem(item("Key Detector…", #selector(openDetector)))
         let login = item("Launch at Login", #selector(toggleLogin))
