@@ -1,5 +1,5 @@
 #!/bin/bash
-# Turn the stock macOS screenshot shortcuts off (so they can't fight with Snipping Tool) or back on.
+# Turn the stock macOS screenshot shortcuts off (so they can't fight with Marquee) or back on.
 #   ./scripts/system-shortcuts.sh off
 #   ./scripts/system-shortcuts.sh on
 set -euo pipefail

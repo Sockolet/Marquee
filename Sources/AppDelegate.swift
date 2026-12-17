@@ -90,7 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         let main = NSMenu()
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Quit Snipping Tool", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit Marquee", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
         let winItem = NSMenuItem()
@@ -108,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = statusItem.button {
-            b.image = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Snipping Tool")
+            b.image = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Marquee")
             if b.image == nil { b.title = "✂︎" }
         }
         let menu = NSMenu()
@@ -144,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         permsItem.submenu = perms
         menu.addItem(permsItem)
         menu.addItem(.separator())
-        menu.addItem(item("Quit Snipping Tool", #selector(quit)))
+        menu.addItem(item("Quit Marquee", #selector(quit)))
     }
 
     private func item(_ title: String, _ action: Selector) -> NSMenuItem {
@@ -207,7 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             _ = CGRequestScreenCaptureAccess()
             let a = NSAlert()
             a.messageText = "Screen Recording permission needed"
-            a.informativeText = "Enable Snipping Tool under System Settings → Privacy & Security → Screen Recording, then quit and reopen the app."
+            a.informativeText = "Enable Marquee under System Settings → Privacy & Security → Screen Recording, then quit and reopen the app."
             a.addButton(withTitle: "Open Settings")
             a.addButton(withTitle: "Cancel")
             NSApp.activate(ignoringOtherApps: true)
@@ -218,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         Task { @MainActor in
             do {
                 let shots = try await ScreenGrabber.captureAll()
-                guard !shots.isEmpty else { throw NSError(domain: "SnippingTool", code: 1,
+                guard !shots.isEmpty else { throw NSError(domain: "Marquee", code: 1,
                     userInfo: [NSLocalizedDescriptionKey: "No display could be captured."]) }
                 overlay.begin(shots) { [weak self] image in
                     self?.capturing = false

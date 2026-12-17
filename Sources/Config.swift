@@ -1,7 +1,7 @@
 import Foundation
 import CoreGraphics
 
-/// One trigger for the snipping tool.
+/// One trigger for the Marquee.
 /// `system == true` means an auxiliary/media-style key (NX_SYSDEFINED event) and `keyCode` is its aux code.
 struct Binding: Codable, Equatable {
     var keyCode: Int
@@ -49,7 +49,7 @@ struct Config: Codable {
 
     static var fileURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("SnippingTool", isDirectory: true)
+            .appendingPathComponent("Marquee", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("config.json")
     }
