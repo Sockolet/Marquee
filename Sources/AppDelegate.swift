@@ -209,9 +209,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             self?.editors.removeAll { $0 === e }
             self?.updateActivationPolicy()
         }
+        // No stale screenshots: the new capture replaces any editor still open. The old image was
+        // already saved when it was taken (and pending edits are flushed on close), so no prompt.
+        // The new window is shown first so the app never drops out of the Dock/Cmd+Tab in between.
+        let stale = editors
         editors.append(editor)
         updateActivationPolicy()
         editor.show()
+        stale.forEach { $0.window.close() }
     }
 
     private func alert(_ title: String, _ text: String) {
