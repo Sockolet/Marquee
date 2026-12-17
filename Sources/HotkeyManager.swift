@@ -25,7 +25,10 @@ final class HotkeyManager {
     func reloadConfig() { config = Config.load() }
 
     func add(_ binding: Binding) {
-        guard !config.bindings.contains(binding) else { return }
+        // Compare by meaning, not by the order the modifiers happen to be listed in.
+        guard !config.bindings.contains(where: {
+            $0.keyCode == binding.keyCode && $0.mask == binding.mask && ($0.system ?? false) == (binding.system ?? false)
+        }) else { return }
         config.bindings.append(binding)
         config.save()
     }
