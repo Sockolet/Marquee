@@ -11,3 +11,7 @@ Hotkey → drag a region → on mouse-up it is copied to the clipboard, saved to
 - Optional: `./scripts/system-shortcuts.sh off` disables the stock macOS screenshot shortcuts (`on` restores).
 - Permissions (menu bar → Permissions): Accessibility + Input Monitoring (capture the keys), Screen Recording (capture pixels).
 - Editor shortcuts: ⌘Z undo, ⌘C copy, Esc/Return/⌘W close.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
