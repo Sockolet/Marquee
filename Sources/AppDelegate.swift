@@ -17,7 +17,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         Output.ensureDirectory()
         setupStatusItem()
         setupMainMenu()
-        NSApp.applicationIconImage = Self.makeIcon()
 
         hotkeys.onTrigger = { [weak self] in self?.startCapture() }
         if !hotkeys.start() {
@@ -57,30 +56,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         NSApp.windowsMenu = winMenu
     }
 
-    private static func makeIcon() -> NSImage {
-        let size = NSSize(width: 512, height: 512)
-        return NSImage(size: size, flipped: false) { rect in
-            let bg = NSBezierPath(roundedRect: rect.insetBy(dx: 40, dy: 40), xRadius: 100, yRadius: 100)
-            NSGradient(starting: NSColor(calibratedRed: 0.20, green: 0.45, blue: 0.95, alpha: 1),
-                       ending: NSColor(calibratedRed: 0.40, green: 0.25, blue: 0.85, alpha: 1))?.draw(in: bg, angle: -90)
-            if let sym = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 260, weight: .regular)) {
-                let tinted = NSImage(size: sym.size, flipped: false) { r in
-                    sym.draw(in: r); NSColor.white.set(); r.fill(using: .sourceAtop); return true
-                }
-                let o = NSPoint(x: (rect.width - tinted.size.width) / 2, y: (rect.height - tinted.size.height) / 2)
-                tinted.draw(at: o, from: .zero, operation: .sourceOver, fraction: 1)
-            }
-            return true
-        }
-    }
-
     // MARK: menu bar
 
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = statusItem.button {
-            b.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Snipping Tool")
+            b.image = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Snipping Tool")
             if b.image == nil { b.title = "✂︎" }
         }
         let menu = NSMenu()

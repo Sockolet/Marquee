@@ -5,6 +5,7 @@ Hotkey → drag a region → on mouse-up it is copied to the clipboard, saved to
 (rectangle, highlight, arrow, pen, crop, rotate, undo). Edits are re-copied and re-saved automatically.
 
 - Build + install + launch: `./install.sh`
+- App icon: `swift scripts/make-icon.swift` regenerates `Resources/AppIcon.icns`.
 - Triggers (editable in `~/Library/Application Support/SnippingTool/config.json`):
   Cmd+Shift+S, F13 (Print Screen key), and the stock Cmd+Shift+3/4/5.
 - Unknown key? Menu bar icon → **Key Detector…**, press the key, click "Use this key".
